@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131e">
+  <title>Git講習ギルド - 参加メンバー</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #10131e;
+      color: #f3ead2;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at top, #263044 0, #151927 42rem, #10131e 100%);
+    }
+
+    main {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0 64px;
+    }
+
+    header { text-align: center; margin-bottom: 32px; }
+    h1 { margin: 0 0 8px; color: #ffd66b; font-size: clamp(1.8rem, 5vw, 3rem); }
+    .subtitle { margin: 0; color: #c1c8d8; }
+
+    .party-status {
+      max-width: 620px;
+      margin: 28px auto 0;
+      padding: 18px 22px;
+      border: 1px solid #53627d;
+      border-radius: 14px;
+      background: #1b2232;
+      text-align: left;
+    }
+
+    .status-line { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 700; }
+    progress { display: block; width: 100%; height: 14px; accent-color: #e8b94f; }
+    .complete { margin: 16px 0 0; color: #ffe28a; text-align: center; font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; }
+    .complete[hidden] { display: none; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 16px;
+      margin-top: 30px;
+    }
+
+    .card {
+      min-height: 190px;
+      padding: 20px;
+      border: 1px solid #46536c;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #232b3e, #191f2e);
+      box-shadow: 0 8px 20px #0004;
+    }
+
+    .card.waiting { opacity: .48; }
+    .card h2 { margin: 0 0 16px; color: #f4d887; font-size: 1.15rem; overflow-wrap: anywhere; }
+    .card dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 9px 8px; margin: 0; font-size: .95rem; }
+    .card dt { color: #aeb9ce; }
+    .card dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .error { grid-column: 1 / -1; color: #ffb4a9; text-align: center; }
+
+    @media (max-width: 520px) {
+      main { width: min(100% - 20px, 1100px); padding-top: 30px; }
+      .party-status { padding: 15px; }
+      .card { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>⚔️ Git講習ギルド ⚔️</h1>
+      <p class="subtitle">仲間を集めて、冒険のパーティーを完成させよう！</p>
+      <section class="party-status" aria-label="参加状況">
+        <div class="status-line">
+          <span>参加メンバー</span>
+          <span id="member-count">0 / 13</span>
+        </div>
+        <progress id="progress" max="13" value="0" aria-label="参加メンバーの進捗"></progress>
+        <p id="party-complete" class="complete" hidden>🎉 パーティー完成！ 🎉</p>
+      </section>
+    </header>
+
+    <section id="cards" class="cards" aria-label="参加メンバー一覧" aria-live="polite"></section>
+  </main>
+
+  <script>
+    const SLOTS = 13;
+    const JOBS = [
+      { name: "戦士", icon: "⚔️" },
+      { name: "魔法使い", icon: "🪄" },
+      { name: "僧侶", icon: "💊" },
+      { name: "盗賊", icon: "🗝️" },
+      { name: "狩人", icon: "🏹" },
+      { name: "騎士", icon: "🛡️" },
+      { name: "吟遊詩人", icon: "🎵" },
+      { name: "武闘家", icon: "🥋" },
+      { name: "賢者", icon: "📖" },
+      { name: "召喚士", icon: "🔮" },
+      { name: "竜騎士", icon: "🐉" },
+      { name: "錬金術師", icon: "⚗️" }
+    ];
+
+    function parseMember(markdown) {
+      const fields = { "名前": "", "好きなゲーム": "", "ひとこと": "" };
+      for (const line of markdown.split(/\r?\n/)) {
+        const separator = line.search(/[：:]/);
+        if (separator < 0) continue;
+        const key = line.slice(0, separator).trim();
+        if (Object.hasOwn(fields, key)) fields[key] = line.slice(separator + 1).trim();
+      }
+      return fields;
+    }
+
+    function jobFor(name) {
+      let hash = 0;
+      for (const character of name) hash = (hash * 31 + character.codePointAt(0)) >>> 0;
+      return JOBS[hash % JOBS.length];
+    }
+
+    function makeCard(number, member) {
+      const card = document.createElement("article");
+      card.className = `card${member["名前"] ? "" : " waiting"}`;
+
+      const heading = document.createElement("h2");
+      if (member["名前"]) {
+        const job = jobFor(member["名前"]);
+        heading.textContent = `${job.icon} ${job.name} - ${member["名前"]}`;
+      } else {
+        heading.textContent = "？？？ 参加待ち…";
+      }
+      card.append(heading);
+
+      const details = document.createElement("dl");
+      for (const [label, value] of [["好きなゲーム", member["好きなゲーム"]], ["ひとこと", member["ひとこと"]]]) {
+        const term = document.createElement("dt");
+        term.textContent = `${label}：`;
+        const description = document.createElement("dd");
+        description.textContent = value;
+        details.append(term, description);
+      }
+      const slot = document.createElement("dt");
+      slot.textContent = "参加番号：";
+      const slotValue = document.createElement("dd");
+      slotValue.textContent = String(number).padStart(2, "0");
+      details.append(slot, slotValue);
+      card.append(details);
+      return card;
+    }
+
+    async function loadMembers() {
+      const cards = document.getElementById("cards");
+      const members = await Promise.all(Array.from({ length: SLOTS }, async (_, index) => {
+        const number = String(index + 1).padStart(2, "0");
+        const response = await fetch(`members/${number}.md?t=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`members/${number}.md の読み込みに失敗しました (${response.status})`);
+        return parseMember(await response.text());
+      }));
+
+      const fragment = document.createDocumentFragment();
+      members.forEach((member, index) => fragment.append(makeCard(index + 1, member)));
+      cards.replaceChildren(fragment);
+
+      const count = members.filter(member => member["名前"]).length;
+      document.getElementById("member-count").textContent = `${count} / ${SLOTS}`;
+      const progress = document.getElementById("progress");
+      progress.max = SLOTS;
+      progress.value = count;
+      document.getElementById("party-complete").hidden = count !== SLOTS;
+    }
+
+    async function refresh() {
+      try {
+        await loadMembers();
+      } catch (error) {
+        const cards = document.getElementById("cards");
+        const message = document.createElement("p");
+        message.className = "error";
+        message.textContent = `メンバーを読み込めませんでした: ${error.message}`;
+        cards.replaceChildren(message);
+      }
+    }
+
+    refresh();
+    window.setInterval(refresh, 30_000);
+  </script>
+</body>
+</html>
