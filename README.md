@@ -1,17 +1,18 @@
 # Git講習 練習リポジトリ
 
-このリポジトリでは、ブランチ作成からPull Request（PR）の作成までを練習します。自分の番号のファイルだけを編集し、PRがマージされるとGitHub Pagesのメンバー一覧に表示されます。
+このリポジトリでは、cloneからPull Request（PR）の作成までを練習します。`members/` に自分のファイルを1つ作り、PRがマージされると、GitHub Pagesのメンバー一覧に表示されます。
 
 ## ルール
 
-- 編集するのは `members/` の中の、自分の番号のファイルだけです。番号は講師が伝えます。
-- ページは公開されるので、名前はニックネームで書いてください。
-- 業務に関する情報は書かないでください。
-- ほかの参加者のファイルや `index.html` は編集しないでください。
+- `members/` の中に、**自分の名前のファイルを1つ新しく作ります**（例：`members/taro.md`）
+- ファイル名は**半角の英小文字と数字だけ**にします。他の人と同じ名前は使えません
+- ファイル名も中身も公開されるので、**名前はニックネーム**にしてください
+- 業務に関する情報は書かないでください
+- ほかの人のファイルや `index.html` は編集しないでください
 
 ## 記入例
 
-`members/05.md` を次のように編集します。
+`members/taro.md` を作り、次の3行を書きます。
 
 ```text
 名前：たろう
@@ -21,19 +22,16 @@
 
 ## 手順
 
-`<URL>` は講師から案内されたリポジトリのURLに置き換えてください。以下は番号 `05` の例です。
+以下は `taro` の例です。`taro` の部分を自分の名前に置き換えてください。
 
 | No | やること | コマンド例 |
 |---:|---|---|
-| 1 | リポジトリをコピーする | `git clone <URL>` |
+| 1 | リポジトリをコピーする | `git clone https://github.com/kosukemiurajp/forPractice.git` |
 | 2 | リポジトリに移動して、最新の `main` を取得する | `cd forPractice` → `git switch main` → `git pull` |
-| 3 | 自分用のブランチを作る | `git switch -c join/05` |
-| 4 | `members/05.md` を編集し、変更を確認する | `git status` / `git diff` |
-| 5 | 自分のファイルを登録してコミットする | `git add members/05.md` → `git commit -m "No.05 参加します"` |
-| 6 | ブランチをGitHubに送る | `git push -u origin join/05` |
-| 7 | PRを作成する | GitHubの画面で「Compare & pull request」を選び、PRを作成 |
-| 8 | 講師のレビュー後、マージを待つ | マージ後1～2分でページに反映 |
-
-## ページについて
-
-GitHub Pagesは `main` ブランチのルートから公開する設定を想定しています。参加状況は約30秒ごとに自動更新されます。
+| 3 | 自分用のブランチを作る | `git switch -c join/taro` |
+| 4 | `members/taro.md` を作って3行を書き、状態を確認する | `git status` |
+| 5 | 記録するファイルを選び、内容を確認する | `git add members/taro.md` → `git diff --staged` |
+| 6 | コミットする | `git commit -m "taro 参加します"` |
+| 7 | ブランチをGitHubに送る | `git push -u origin join/taro` |
+| 8 | PRを作成する | GitHubの画面で「Compare & pull request」を選び、PRを作成 |
+| 9 | 講師のレビュー後、マージを待つ | マージ後1～2分でページに反映 |

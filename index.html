@@ -1,3 +1,5 @@
+---
+---
 <!doctype html>
 <html lang="ja">
 <head>
@@ -63,7 +65,6 @@
       box-shadow: 0 8px 20px #0004;
     }
 
-    .card.waiting { opacity: .48; }
     .card h2 { margin: 0 0 16px; color: #f4d887; font-size: 1.15rem; overflow-wrap: anywhere; }
     .card dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 9px 8px; margin: 0; font-size: .95rem; }
     .card dt { color: #aeb9ce; }
@@ -95,8 +96,11 @@
     <section id="cards" class="cards" aria-label="参加メンバー一覧" aria-live="polite"></section>
   </main>
 
+  <!-- GitHub Pagesの公開処理（Jekyll）が、members/ にある .md の一覧をここへ書き込む -->
+  <script type="application/json" id="member-files">[{% assign sep = "" %}{% for file in site.static_files %}{% assign dir = file.path | slice: 0, 9 %}{% if dir == "/members/" and file.extname == ".md" %}{{ sep }}{{ file.path | remove_first: "/" | jsonify }}{% assign sep = "," %}{% endif %}{% endfor %}]</script>
+
   <script>
-    const SLOTS = 13;
+    const GOAL = 13; // パーティー完成になる人数（講師を含む）。当日の人数に合わせて変更する
     const JOBS = [
       { name: "戦士", icon: "⚔️" },
       { name: "魔法使い", icon: "🪄" },
@@ -129,55 +133,62 @@
       return JOBS[hash % JOBS.length];
     }
 
-    function makeCard(number, member) {
+    function makeCard(member) {
       const card = document.createElement("article");
-      card.className = `card${member["名前"] ? "" : " waiting"}`;
+      card.className = "card";
 
       const heading = document.createElement("h2");
-      if (member["名前"]) {
-        const job = jobFor(member["名前"]);
-        heading.textContent = `${job.icon} ${job.name} - ${member["名前"]}`;
-      } else {
-        heading.textContent = "？？？ 参加待ち…";
-      }
+      const job = jobFor(member["名前"]);
+      heading.textContent = `${job.icon} ${job.name} - ${member["名前"]}`;
       card.append(heading);
 
       const details = document.createElement("dl");
-      for (const [label, value] of [["好きなゲーム", member["好きなゲーム"]], ["ひとこと", member["ひとこと"]]]) {
+      for (const label of ["好きなゲーム", "ひとこと"]) {
         const term = document.createElement("dt");
         term.textContent = `${label}：`;
         const description = document.createElement("dd");
-        description.textContent = value;
+        description.textContent = member[label];
         details.append(term, description);
       }
-      const slot = document.createElement("dt");
-      slot.textContent = "参加番号：";
-      const slotValue = document.createElement("dd");
-      slotValue.textContent = String(number).padStart(2, "0");
-      details.append(slot, slotValue);
       card.append(details);
       return card;
     }
 
+    async function fetchText(path) {
+      const response = await fetch(`${path}?t=${Date.now()}`, { cache: "no-store" });
+      if (!response.ok) throw new Error(`${path} (${response.status})`);
+      return response.text();
+    }
+
+    // 公開中のページを読み直し、最新のファイル一覧を取り出す
+    async function listMemberFiles() {
+      const page = new DOMParser().parseFromString(await fetchText("index.html"), "text/html");
+      return JSON.parse(page.getElementById("member-files").textContent);
+    }
+
+    async function loadMember(path) {
+      try {
+        return parseMember(await fetchText(path.split("/").map(encodeURIComponent).join("/")));
+      } catch (error) {
+        console.warn("読み込めなかったファイル:", error.message);
+        return null; // 1ファイルの失敗でページ全体を止めない
+      }
+    }
+
     async function loadMembers() {
-      const cards = document.getElementById("cards");
-      const members = await Promise.all(Array.from({ length: SLOTS }, async (_, index) => {
-        const number = String(index + 1).padStart(2, "0");
-        const response = await fetch(`members/${number}.md?t=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) throw new Error(`members/${number}.md の読み込みに失敗しました (${response.status})`);
-        return parseMember(await response.text());
-      }));
+      const files = await listMemberFiles();
+      const members = (await Promise.all(files.map(loadMember))).filter(member => member && member["名前"]);
 
       const fragment = document.createDocumentFragment();
-      members.forEach((member, index) => fragment.append(makeCard(index + 1, member)));
-      cards.replaceChildren(fragment);
+      members.forEach(member => fragment.append(makeCard(member)));
+      document.getElementById("cards").replaceChildren(fragment);
 
-      const count = members.filter(member => member["名前"]).length;
-      document.getElementById("member-count").textContent = `${count} / ${SLOTS}`;
+      const count = members.length;
+      document.getElementById("member-count").textContent = `${count} / ${GOAL}`;
       const progress = document.getElementById("progress");
-      progress.max = SLOTS;
+      progress.max = GOAL;
       progress.value = count;
-      document.getElementById("party-complete").hidden = count !== SLOTS;
+      document.getElementById("party-complete").hidden = count < GOAL;
     }
 
     async function refresh() {
